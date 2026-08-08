@@ -1,0 +1,19 @@
+# Agent internal state
+.agent/
+.gemini/
+
+# OS & System Junk Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & Temp Files
+*.log
+*.tmp
+*.temp
+scratch/
+
+# Dependencies & Build Output
+node_modules/
+dist/
+build/

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Môn Tin Học & Công Nghệ Cấp Tiểu Học</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Theme Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="app-sidebar">
+        <div class="brand-header">
+            <div class="brand-logo">
+                <i class="fa-solid fa-laptop-code"></i>
+            </div>
+            <div>
+                <div class="brand-title">Tin Học & Công Nghệ</div>
+                <div class="brand-subtitle">Cấp Tiểu Học</div>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <div class="nav-label">Chức năng chính</div>
+            
+            <div class="nav-item active" data-tab="students" id="nav-students">
+                <i class="fa-solid fa-users-gear"></i>
+                <span>Quản Lý Học Sinh</span>
+            </div>
+
+            <div class="nav-item" data-tab="learning" id="nav-learning">
+                <i class="fa-solid fa-book-open-reader"></i>
+                <span>Học Tập</span>
+            </div>
+
+            <div class="nav-item" data-tab="quizzes" id="nav-quizzes">
+                <i class="fa-solid fa-award"></i>
+                <span>Kiểm Tra, Ôn Tập</span>
+            </div>
+
+            <div class="nav-item" data-tab="lessonplans" id="nav-lessonplans">
+                <i class="fa-solid fa-file-powerpoint"></i>
+                <span>Kế Hoạch Bài Dạy</span>
+            </div>
+
+            <div class="nav-label">Hệ Thống</div>
+
+            <div class="nav-item" data-tab="storage" id="nav-storage">
+                <i class="fa-solid fa-database"></i>
+                <span>Lưu Trữ & CSDL</span>
+            </div>
+        </nav>
+
+        <div class="user-profile-widget">
+            <div class="user-avatar" id="current-user-avatar">👩‍🏫</div>
+            <div class="user-info">
+                <div class="user-name" id="current-user-name">Cô Nguyễn Thị Hoa</div>
+                <div class="user-role" id="current-user-role">Giáo Viên Bộ Môn</div>
+            </div>
+            <button class="btn btn-secondary" style="padding: 6px 10px; border-radius: 50%;" title="Chuyển Vai Trò (Giáo viên / Học sinh)" onclick="toggleRole()">
+                <i class="fa-solid fa-arrows-rotate" style="margin: 0;"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="app-main">
+
+        <!-- TOP HEADER BANNER -->
+        <header class="top-header-banner">
+            <img src="assets/banner.jpg" alt="Tin học & Công nghệ tiểu học Banner" class="banner-img-bg">
+            <div class="banner-content">
+                <div class="banner-badge">
+                    <i class="fa-solid fa-sparkles"></i> Chương Trình GDPT 2018 - Cấp Tiểu Học
+                </div>
+                <h1 class="banner-title">Quản Lý Tin Học & Công Nghệ</h1>
+                <p class="banner-desc">Hệ thống sinh động cho học sinh và giáo viên Khối 3, Khối 4, Khối 5. Tích hợp quản lý học sinh, bài giảng điện tử, trắc nghiệm ôn tập và kho giáo án PowerPoint/Word.</p>
+                <div class="banner-stats">
+                    <div class="stat-pill">
+                        <i class="fa-solid fa-user-graduate"></i>
+                        <div>
+                            <div class="stat-value" id="stat-total-students">--</div>
+                            <div class="stat-text">Học sinh</div>
+                        </div>
+                    </div>
+                    <div class="stat-pill">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                        <div>
+                            <div class="stat-value" id="stat-total-classes">6 Lớp</div>
+                            <div class="stat-text">Khối 3, 4, 5</div>
+                        </div>
+                    </div>
+                    <div class="stat-pill">
+                        <i class="fa-solid fa-file-word"></i>
+                        <div>
+                            <div class="stat-value" id="stat-total-plans">--</div>
+                            <div class="stat-text">Giáo án file</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- APP TOOLBAR -->
+        <div class="app-toolbar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="global-search-input" placeholder="Tìm kiếm học sinh, bài học, kế hoạch bài dạy..." onkeyup="handleGlobalSearch()">
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-secondary" onclick="exportDatabaseSQL()">
+                    <i class="fa-solid fa-file-code"></i> Xuất SQL Schema
+                </button>
+                <button class="btn btn-primary" id="btn-top-action" onclick="openContextModal()">
+                    <i class="fa-solid fa-plus"></i> <span id="top-action-label">Thêm Học Sinh</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- CONTENT BODY PANELS -->
+        <div class="content-body">
+
+            <!-- TAB 1: QUẢN LÝ HỌC SINH -->
+            <section class="tab-panel active" id="panel-students">
+                <div class="filter-bar">
+                    <div class="pill-group">
+                        <button class="pill-btn active" onclick="filterStudentsByGrade('ALL', this)">Tất Cả Khối</button>
+                        <button class="pill-btn" onclick="filterStudentsByGrade(3, this)">Học Sinh Khối 3</button>
+                        <button class="pill-btn" onclick="filterStudentsByGrade(4, this)">Học Sinh Khối 4</button>
+                        <button class="pill-btn" onclick="filterStudentsByGrade(5, this)">Học Sinh Khối 5</button>
+                    </div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <select id="select-class-filter" style="padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border-color); font-weight: 700; outline: none;" onchange="renderStudentTable()">
+                            <option value="ALL">Tất cả lớp học</option>
+                            <option value="3A1">Lớp 3A1</option>
+                            <option value="3A2">Lớp 3A2</option>
+                            <option value="4A1">Lớp 4A1</option>
+                            <option value="4A2">Lớp 4A2</option>
+                            <option value="5A1">Lớp 5A1</option>
+                            <option value="5A2">Lớp 5A2</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Học Sinh</th>
+                                <th>Mã HS</th>
+                                <th>Khối & Lớp</th>
+                                <th>Môn Tin Học</th>
+                                <th>Môn Công Nghệ</th>
+                                <th>Đánh Giá</th>
+                                <th>Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-table-body">
+                            <!-- Render JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 2: HỌC TẬP -->
+            <section class="tab-panel" id="panel-learning">
+                <div class="filter-bar">
+                    <div class="pill-group">
+                        <button class="pill-btn active" onclick="filterLessonsBySubject('ALL', this)">Tất Cả Môn</button>
+                        <button class="pill-btn" onclick="filterLessonsBySubject('TINHOC', this)"><i class="fa-solid fa-desktop"></i> Môn Tin Học</button>
+                        <button class="pill-btn" onclick="filterLessonsBySubject('CONGNGHE', this)"><i class="fa-solid fa-gear"></i> Môn Công Nghệ</button>
+                    </div>
+
+                    <div class="pill-group">
+                        <button class="pill-btn active" onclick="filterLessonsByGrade('ALL', this)">Khối Tất Cả</button>
+                        <button class="pill-btn" onclick="filterLessonsByGrade(3, this)">Khối 3</button>
+                        <button class="pill-btn" onclick="filterLessonsByGrade(4, this)">Khối 4</button>
+                        <button class="pill-btn" onclick="filterLessonsByGrade(5, this)">Khối 5</button>
+                    </div>
+                </div>
+
+                <div class="grid-container" id="lessons-grid">
+                    <!-- Render JS -->
+                </div>
+
+                <!-- THỰC HÀNH TƯƠNG TÁC MINI WIDGET -->
+                <div style="margin-top: 32px; background: white; border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border-color); box-shadow: var(--shadow-soft);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+                        <h3 style="font-weight: 800; color: var(--dark-navy);"><i class="fa-solid fa-gamepad" style="color: var(--accent-coral);"></i> Góc Thực Hành Tương Tác Cấp Tiểu Học</h3>
+                        <span class="badge badge-purple">Mô Phỏng Trực Quan</span>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <!-- Widget 1: Luyện gõ bàn phím F-J -->
+                        <div style="background: #F8FAFC; border-radius: var(--radius-md); padding: 20px; text-align: center; border: 1px solid #E2E8F0;">
+                            <h4 style="font-size: 15px; font-weight: 800; margin-bottom: 8px;">⌨️ Luyện Gõ Hàng Phím Cơ Sở (Khối 3)</h4>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">Nhấn bàn phím máy tính để kiểm tra phản xạ đặt ngón trỏ!</p>
+                            <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 12px;">
+                                <div id="key-f" style="width: 50px; height: 50px; background: white; border: 2px solid var(--primary-blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: var(--primary-blue); box-shadow: 0 4px 0 var(--primary-blue);">F (Gờ)</div>
+                                <div id="key-j" style="width: 50px; height: 50px; background: white; border: 2px solid var(--accent-coral); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: var(--accent-coral); box-shadow: 0 4px 0 var(--accent-coral);">J (Gờ)</div>
+                            </div>
+                            <div id="keyboard-feedback" style="font-size: 13px; font-weight: 700; color: var(--secondary-teal);">Em hãy thử nhấn phím F hoặc phím J trên bàn phím nhé!</div>
+                        </div>
+
+                        <!-- Widget 2: Mô hình công nghệ -->
+                        <div style="background: #F8FAFC; border-radius: var(--radius-md); padding: 20px; text-align: center; border: 1px solid #E2E8F0;">
+                            <h4 style="font-size: 15px; font-weight: 800; margin-bottom: 8px;">🧩 Thử Thách Lắp Ghép Mô Hình (Khối 4 & 5)</h4>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">Bấm nút để hoàn thành quy trình ghép nối kỹ thuật!</p>
+                            <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 12px;">
+                                <span class="badge badge-info" id="step-1">1. Chọn Chi Tiết</span>
+                                <span class="badge badge-warning" id="step-2">2. Siết Ốc Vít</span>
+                                <span class="badge badge-success" id="step-3">3. Hoàn Thành Mô Hình</span>
+                            </div>
+                            <button class="btn btn-teal" style="padding: 8px 16px; font-size: 12px;" onclick="runCraftSimulation()">Lắp Ghép Ngay!</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: KIỂM TRA, ÔN TẬP -->
+            <section class="tab-panel" id="panel-quizzes">
+                <div class="filter-bar">
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <span style="font-weight: 800; font-size: 14px;">Chọn Bài Ôn Tập:</span>
+                        <select id="quiz-subject-select" style="padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border-color); font-weight: 700;">
+                            <option value="TINHOC">Môn Tin Học</option>
+                            <option value="CONGNGHE">Môn Công Nghệ</option>
+                        </select>
+
+                        <select id="quiz-grade-select" style="padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border-color); font-weight: 700;">
+                            <option value="3">Khối 3</option>
+                            <option value="4">Khối 4</option>
+                            <option value="5">Khối 5</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-accent" onclick="startQuizSession()">
+                        <i class="fa-solid fa-play"></i> Bắt Đầu Làm Bài Kiểm Tra
+                    </button>
+                </div>
+
+                <div class="quiz-container" id="quiz-box-container">
+                    <div style="text-align: center; padding: 40px 20px;">
+                        <i class="fa-solid fa-gamepad" style="font-size: 64px; color: var(--primary-blue); margin-bottom: 16px;"></i>
+                        <h3 style="font-size: 22px; font-weight: 800; margin-bottom: 10px;">Sẵn Sàng Cho Bài Kiểm Tra Sinh Động!</h3>
+                        <p style="color: var(--text-muted); font-size: 14px; max-width: 480px; margin: 0 auto 24px auto;">
+                            Chọn môn học và khối lớp bên trên, sau đó bấm "Bắt Đầu Làm Bài" để trải nghiệm trắc nghiệm tương tác tự động chấm điểm và cấp huy hiệu thưởng!
+                        </p>
+                        <button class="btn btn-primary" onclick="startQuizSession()">
+                            <i class="fa-solid fa-bolt"></i> Bắt Đầu Ngay
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BẢNG XẾP HẠNG HUY HIỆU (LEADERBOARD) -->
+                <div style="margin-top: 32px; background: white; border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border-color); box-shadow: var(--shadow-soft);">
+                    <h3 style="font-weight: 800; margin-bottom: 16px; color: var(--dark-navy); display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-trophy" style="color: var(--accent-yellow);"></i> Bảng Vinh Danh Huy Hiệu Học Sinh
+                    </h3>
+                    <div class="table-card">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>Học Sinh</th>
+                                    <th>Khối</th>
+                                    <th>Môn Học</th>
+                                    <th>Điểm Số</th>
+                                    <th>Huy Hiệu Đạt Được</th>
+                                    <th>Ngày Kiểm Tra</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-table-body">
+                                <!-- Render JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: KẾ HOẠCH BÀI DẠY -->
+            <section class="tab-panel" id="panel-lessonplans">
+                <div class="filter-bar">
+                    <div class="pill-group">
+                        <button class="pill-btn active" onclick="filterPlansByType('ALL', this)">Tất Cả Loại File</button>
+                        <button class="pill-btn" onclick="filterPlansByType('PPTX', this)"><i class="fa-solid fa-file-powerpoint" style="color: #D97706;"></i> File PowerPoint (.pptx)</button>
+                        <button class="pill-btn" onclick="filterPlansByType('DOCX', this)"><i class="fa-solid fa-file-word" style="color: #2563EB;"></i> File Word (.docx)</button>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="openUploadPlanModal()">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Tải Lên Giáo Án Mới
+                    </button>
+                </div>
+
+                <div class="grid-container" id="plans-grid">
+                    <!-- Render JS -->
+                </div>
+            </section>
+
+            <!-- TAB 5: LƯU TRỮ & CSDL -->
+            <section class="tab-panel" id="panel-storage">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+
+                    <!-- Schema & Tools -->
+                    <div style="background: white; border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border-color); box-shadow: var(--shadow-soft);">
+                        <h3 style="font-weight: 800; margin-bottom: 12px; color: var(--dark-navy);">
+                            <i class="fa-solid fa-database" style="color: var(--primary-blue);"></i> Quản Trị CSDL Relational Database
+                        </h3>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+                            CSDL hệ thống chứa bảng chuẩn quan hệ (Users, Classes, Students, Subjects, Lessons, QuestionBank, ExamResults, AuditLogs).
+                        </p>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                            <button class="btn btn-secondary" onclick="exportDatabaseSQL()">
+                                <i class="fa-solid fa-download"></i> Tải SQL Schema DDL
+                            </button>
+                            <button class="btn btn-secondary" onclick="resetDatabaseDefault()">
+                                <i class="fa-solid fa-rotate-left"></i> Khôi Phục Dữ Liệu Gốc
+                            </button>
+                        </div>
+
+                        <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 10px;">Xem DDL Schema (`database/schema.sql`)</h4>
+                        <pre class="code-block" id="sql-schema-preview">
+-- RELATIONAL DB SCHEMA FOR PRIMARY SCHOOL INFORMATICS & TECH
+CREATE TABLE users (user_id VARCHAR(50) PRIMARY KEY, username VARCHAR(50)...);
+CREATE TABLE students (student_id VARCHAR(50) PRIMARY KEY, full_name VARCHAR(100)...);
+CREATE TABLE curriculum_lessons (lesson_id VARCHAR(50) PRIMARY KEY...);
+CREATE TABLE lesson_plans (plan_id VARCHAR(50) PRIMARY KEY, file_type VARCHAR(10)...);
+CREATE TABLE question_bank (question_id VARCHAR(50) PRIMARY KEY...);
+CREATE TABLE exam_results (result_id VARCHAR(50) PRIMARY KEY, score DECIMAL...);
+                        </pre>
+                    </div>
+
+                    <!-- Audit Logs Console -->
+                    <div style="background: white; border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border-color); box-shadow: var(--shadow-soft);">
+                        <h3 style="font-weight: 800; margin-bottom: 12px; color: var(--dark-navy);">
+                            <i class="fa-solid fa-list-check" style="color: var(--secondary-teal);"></i> Nhật Ký Hệ Thống (Audit Logs)
+                        </h3>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+                            Ghi nhận lịch sử thao tác API Controller & Auth Guard tự động.
+                        </p>
+
+                        <div style="max-height: 440px; overflow-y: auto;">
+                            <table class="custom-table" style="font-size: 12px;">
+                                <thead>
+                                    <tr>
+                                        <th>Thời Gian</th>
+                                        <th>Hành Động</th>
+                                        <th>Chi Tiết</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="audit-logs-body">
+                                    <!-- Render JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- MODAL 1: THÊM / SỬA HỌC SINH -->
+    <div class="modal-backdrop" id="modal-student">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-student-title">Thêm Học Sinh Mới</h3>
+                <button class="btn btn-secondary" style="padding: 6px 12px;" onclick="closeModal('modal-student')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-student" onsubmit="handleSaveStudent(event)">
+                <input type="hidden" id="student-edit-id">
+                <div class="form-group">
+                    <label>Họ và tên học sinh (*)</label>
+                    <input type="text" id="student-name" required placeholder="Ví dụ: Nguyễn An Binh">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Khối (*)</label>
+                        <select id="student-grade" onchange="updateClassDropdownOptions()">
+                            <option value="3">Khối 3</option>
+                            <option value="4">Khối 4</option>
+                            <option value="5">Khối 5</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Lớp học (*)</label>
+                        <select id="student-class">
+                            <option value="3A1">Lớp 3A1</option>
+                            <option value="3A2">Lớp 3A2</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Giới tính</label>
+                        <select id="student-gender">
+                            <option value="Nam">Nam</option>
+                            <option value="Nữ">Nữ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Biểu tượng Linh vật Avatar</label>
+                        <select id="student-avatar">
+                            <option value="🐱">🐱 Chú Mèo</option>
+                            <option value="🐰">🐰 Chú Thỏ</option>
+                            <option value="🦁">🦁 Sư Tử</option>
+                            <option value="🦄">🦄 Kỳ Lân</option>
+                            <option value="🚀">🚀 Tên Lửa</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Điểm môn Tin học</label>
+                        <input type="number" step="0.1" min="0" max="10" id="student-score-tin" value="9.0">
+                    </div>
+                    <div class="form-group">
+                        <label>Điểm môn Công nghệ</label>
+                        <input type="number" step="0.1" min="0" max="10" id="student-score-cn" value="8.5">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-student')">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu Thông Tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TẢI LÊN KẾ HOẠCH BÀI DẠY -->
+    <div class="modal-backdrop" id="modal-plan">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Tải Lên Kế Hoạch Bài Dạy (Giáo Án)</h3>
+                <button class="btn btn-secondary" style="padding: 6px 12px;" onclick="closeModal('modal-plan')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-plan" onsubmit="handleSaveLessonPlan(event)">
+                <div class="form-group">
+                    <label>Tên bài dạy / Tiêu đề giáo án (*)</label>
+                    <input type="text" id="plan-title" required placeholder="Ví dụ: Giáo án Tin học 3: Thành phần của máy tính">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Môn học</label>
+                        <select id="plan-subject">
+                            <option value="TINHOC">Môn Tin Học</option>
+                            <option value="CONGNGHE">Môn Công Nghệ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Khối lớp</label>
+                        <select id="plan-grade">
+                            <option value="3">Khối 3</option>
+                            <option value="4">Khối 4</option>
+                            <option value="5">Khối 5</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Định dạng Tập tin (*)</label>
+                    <select id="plan-type">
+                        <option value="PPTX">PowerPoint Presentation (.pptx)</option>
+                        <option value="DOCX">Microsoft Word Document (.docx)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tóm tắt nội dung giáo án</label>
+                    <textarea id="plan-content" rows="3" placeholder="Yêu cầu cần đạt, thiết bị dạy học và tiến trình các hoạt động..."></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-plan')">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-upload"></i> Tải Lên Tập Tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: KẾT QUẢ KIỂM TRA & HUY HIỆU -->
+    <div class="modal-backdrop" id="modal-quiz-result">
+        <div class="modal-card" style="text-align: center;">
+            <div id="badge-icon-animate" style="font-size: 72px; margin-bottom: 12px; animation: bounce 1s infinite alternate;">🏆</div>
+            <h3 class="modal-title" style="font-size: 24px; color: var(--dark-navy); margin-bottom: 8px;">Chúc Mừng Em Đã Hoàn Thành!</h3>
+            <p id="quiz-result-text" style="font-size: 15px; color: var(--text-muted); margin-bottom: 16px;">
+                Kết quả bài kiểm tra Tin học Khối 3
+            </p>
+            
+            <div style="background: #F0F7FF; border-radius: var(--radius-md); padding: 20px; margin-bottom: 20px;">
+                <div style="font-size: 36px; font-weight: 900; color: var(--primary-blue);" id="quiz-result-score">10 / 10</div>
+                <div style="font-size: 14px; font-weight: 800; color: var(--accent-purple); margin-top: 6px;" id="quiz-result-badge">🏅 Ong Vàng Tin Học</div>
+            </div>
+
+            <button class="btn btn-accent" style="width: 100%; justify-content: center;" onclick="closeModal('modal-quiz-result')">
+                Tiếp Tục Ôn Tập
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- APPLICATION SCRIPTS -->
+    <script src="js/database/dbEngine.js"></script>
+    <script src="js/backend/authMiddleware.js"></script>
+    <script src="js/backend/studentController.js"></script>
+    <script src="js/backend/curriculumController.js"></script>
+    <script src="js/backend/assessmentController.js"></script>
+    <script src="js/backend/lessonPlanController.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
