@@ -8,6 +8,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- FontAwesome 6 Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS Client SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Main Theme Stylesheet -->
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -52,7 +54,7 @@
 
             <div class="nav-item" data-tab="storage" id="nav-storage">
                 <i class="fa-solid fa-database"></i>
-                <span>Lưu Trữ & CSDL</span>
+                <span>Lưu Trữ & Supabase</span>
             </div>
         </nav>
 
@@ -96,10 +98,10 @@
                         </div>
                     </div>
                     <div class="stat-pill">
-                        <i class="fa-solid fa-file-word"></i>
+                        <i class="fa-solid fa-database"></i>
                         <div>
-                            <div class="stat-value" id="stat-total-plans">--</div>
-                            <div class="stat-text">Giáo án file</div>
+                            <div class="stat-value" id="supabase-status-pill">Tích hợp Supabase</div>
+                            <div class="stat-text">Cloud PostgreSQL</div>
                         </div>
                     </div>
                 </div>
@@ -114,8 +116,8 @@
             </div>
 
             <div class="action-buttons">
-                <button class="btn btn-secondary" onclick="exportDatabaseSQL()">
-                    <i class="fa-solid fa-file-code"></i> Xuất SQL Schema
+                <button class="btn btn-teal" onclick="openSupabaseModal()">
+                    <i class="fa-solid fa-bolt"></i> Cấu Hình Supabase DB
                 </button>
                 <button class="btn btn-primary" id="btn-top-action" onclick="openContextModal()">
                     <i class="fa-solid fa-plus"></i> <span id="top-action-label">Thêm Học Sinh</span>
@@ -303,37 +305,47 @@
                 </div>
             </section>
 
-            <!-- TAB 5: LƯU TRỮ & CSDL -->
+            <!-- TAB 5: LƯU TRỮ & SUPABASE -->
             <section class="tab-panel" id="panel-storage">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
 
-                    <!-- Schema & Tools -->
+                    <!-- Supabase Config & Schema -->
                     <div style="background: white; border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border-color); box-shadow: var(--shadow-soft);">
-                        <h3 style="font-weight: 800; margin-bottom: 12px; color: var(--dark-navy);">
-                            <i class="fa-solid fa-database" style="color: var(--primary-blue);"></i> Quản Trị CSDL Relational Database
-                        </h3>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                            <h3 style="font-weight: 800; color: var(--dark-navy);">
+                                <i class="fa-solid fa-bolt" style="color: var(--secondary-teal);"></i> Cơ Sở Dữ Liệu Supabase Cloud
+                            </h3>
+                            <span id="supabase-status-badge" class="badge badge-warning">Chưa Kết Nối</span>
+                        </div>
                         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-                            CSDL hệ thống chứa bảng chuẩn quan hệ (Users, Classes, Students, Subjects, Lessons, QuestionBank, ExamResults, AuditLogs).
+                            Kết nối tài khoản Supabase PostgreSQL để lưu trữ dữ liệu lớp học, điểm số và bài giảng trực tuyến.
                         </p>
 
-                        <div style="display: flex; gap: 12px; margin-bottom: 20px;">
-                            <button class="btn btn-secondary" onclick="exportDatabaseSQL()">
-                                <i class="fa-solid fa-download"></i> Tải SQL Schema DDL
+                        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                            <button class="btn btn-teal" onclick="openSupabaseModal()">
+                                <i class="fa-solid fa-key"></i> Nhập Supabase Keys
                             </button>
-                            <button class="btn btn-secondary" onclick="resetDatabaseDefault()">
-                                <i class="fa-solid fa-rotate-left"></i> Khôi Phục Dữ Liệu Gốc
+                            <button class="btn btn-primary" onclick="syncDataToSupabaseCloud()">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Đẩy Dữ Liệu Lên Cloud
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportSupabaseSQLFile()">
+                                <i class="fa-solid fa-download"></i> Tải SQL Schema Supabase
                             </button>
                         </div>
 
-                        <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 10px;">Xem DDL Schema (`database/schema.sql`)</h4>
+                        <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 10px;">SQL Script Supabase (`database/supabase_schema.sql`)</h4>
                         <pre class="code-block" id="sql-schema-preview">
--- RELATIONAL DB SCHEMA FOR PRIMARY SCHOOL INFORMATICS & TECH
-CREATE TABLE users (user_id VARCHAR(50) PRIMARY KEY, username VARCHAR(50)...);
+-- SUPABASE POSTGRESQL SCHEMA FOR PRIMARY SCHOOL
+CREATE TABLE subjects (subject_id VARCHAR(20) PRIMARY KEY...);
 CREATE TABLE students (student_id VARCHAR(50) PRIMARY KEY, full_name VARCHAR(100)...);
 CREATE TABLE curriculum_lessons (lesson_id VARCHAR(50) PRIMARY KEY...);
-CREATE TABLE lesson_plans (plan_id VARCHAR(50) PRIMARY KEY, file_type VARCHAR(10)...);
+CREATE TABLE lesson_plans (plan_id VARCHAR(50) PRIMARY KEY...);
 CREATE TABLE question_bank (question_id VARCHAR(50) PRIMARY KEY...);
-CREATE TABLE exam_results (result_id VARCHAR(50) PRIMARY KEY, score DECIMAL...);
+CREATE TABLE exam_results (result_id VARCHAR(50) PRIMARY KEY...);
+
+-- ENABLE ROW LEVEL SECURITY (RLS)
+ALTER TABLE students ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public ALL Students" ON students FOR ALL USING (true) WITH CHECK (true);
                         </pre>
                     </div>
 
@@ -367,6 +379,35 @@ CREATE TABLE exam_results (result_id VARCHAR(50) PRIMARY KEY, score DECIMAL...);
 
         </div>
     </main>
+
+    <!-- MODAL: KẾT NỐI SUPABASE -->
+    <div class="modal-backdrop" id="modal-supabase">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Cấu Hình Kết Nối Supabase DB</h3>
+                <button class="btn btn-secondary" style="padding: 6px 12px;" onclick="closeModal('modal-supabase')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-supabase" onsubmit="handleSaveSupabaseConfig(event)">
+                <div class="form-group">
+                    <label>Supabase Project URL (*)</label>
+                    <input type="text" id="supabase-url-input" placeholder="https://your-project-ref.supabase.co" required>
+                    <span style="font-size: 11px; color: var(--text-muted);">Ví dụ: https://xyz.supabase.co</span>
+                </div>
+                <div class="form-group">
+                    <label>Supabase Anon Public API Key (*)</label>
+                    <input type="text" id="supabase-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required>
+                    <span style="font-size: 11px; color: var(--text-muted);">Lấy từ: Supabase Dashboard -> Project Settings -> API -> anon public</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" style="color: var(--accent-coral);" onclick="handleClearSupabaseConfig()">Xóa Kết Nối</button>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-supabase')">Đóng</button>
+                        <button type="submit" class="btn btn-teal"><i class="fa-solid fa-plug"></i> Luyện Kết Nối Supabase</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- MODAL 1: THÊM / SỬA HỌC SINH -->
     <div class="modal-backdrop" id="modal-student">
@@ -507,6 +548,7 @@ CREATE TABLE exam_results (result_id VARCHAR(50) PRIMARY KEY, score DECIMAL...);
     <div class="toast-container" id="toast-container"></div>
 
     <!-- APPLICATION SCRIPTS -->
+    <script src="js/database/supabaseClient.js"></script>
     <script src="js/database/dbEngine.js"></script>
     <script src="js/backend/authMiddleware.js"></script>
     <script src="js/backend/studentController.js"></script>

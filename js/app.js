@@ -1,6 +1,6 @@
 /**
  * Main Application Frontend Coordinator & Interactivity Engine
- * Quản lý tương tác UI, render dữ liệu từ Backend Controllers, Quản lý Modal & Trắc nghiệm
+ * Quản lý tương tác UI, render dữ liệu từ Backend Controllers, Modal & Supabase Integration
  */
 
 let currentTab = 'students';
@@ -10,9 +10,16 @@ let activeLessonGradeFilter = 'ALL';
 let activePlanTypeFilter = 'ALL';
 
 // Khởi tạo ứng dụng khi DOM tải xong
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     initTabNavigation();
     initKeyboardSimulation();
+    checkSupabaseStatusUI();
+
+    // Nếu đã cấu hình Supabase, thử fetch dữ liệu từ Supabase Cloud
+    if (window.supabaseManager && window.supabaseManager.isConnected) {
+        await window.dbInstance.fetchFromSupabase();
+    }
+
     renderAllViews();
 });
 
@@ -30,17 +37,14 @@ function initTabNavigation() {
 function switchTab(tabName) {
     currentTab = tabName;
 
-    // Active state Sidebar nav
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     const activeNav = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
     if (activeNav) activeNav.classList.add('active');
 
-    // Show active panel
     document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
     const activePanel = document.getElementById(`panel-${tabName}`);
     if (activePanel) activePanel.classList.add('active');
 
-    // Update top action button label
     const actionLabel = document.getElementById('top-action-label');
     if (tabName === 'students') actionLabel.textContent = 'Thêm Học Sinh';
     else if (tabName === 'lessonplans') actionLabel.textContent = 'Tải Lên Giáo Án';
@@ -67,7 +71,7 @@ function renderCurrentTabContent() {
     else if (currentTab === 'storage') renderAuditLogs();
 }
 
-// Banner Metrics Stats
+// Banner Metrics Stats & Supabase Status
 function updateMetricsBanner() {
     const metrics = window.studentController.getMetrics();
     const plans = window.lessonPlanController.getLessonPlans();
@@ -76,8 +80,98 @@ function updateMetricsBanner() {
     document.getElementById('stat-total-plans').textContent = `${plans.length} Tập tin`;
 }
 
+function checkSupabaseStatusUI() {
+    const pill = document.getElementById('supabase-status-pill');
+    const badge = document.getElementById('supabase-status-badge');
+
+    if (window.supabaseManager && window.supabaseManager.isConnected) {
+        if (pill) pill.textContent = '🟢 Đã Kết Nối Cloud';
+        if (badge) {
+            badge.textContent = 'Đã Kết Nối Supabase';
+            badge.className = 'badge badge-success';
+        }
+    } else {
+        if (pill) pill.textContent = '⚪ Chế Độ LocalStorage';
+        if (badge) {
+            badge.textContent = 'Chưa Kết Nối Cloud';
+            badge.className = 'badge badge-warning';
+        }
+    }
+}
+
+// SUPABASE CONFIGURATION MODAL HANDLERS
+function openSupabaseModal() {
+    const urlInput = document.getElementById('supabase-url-input');
+    const keyInput = document.getElementById('supabase-key-input');
+
+    if (window.supabaseManager) {
+        urlInput.value = window.supabaseManager.url || '';
+        keyInput.value = window.supabaseManager.anonKey || '';
+    }
+
+    openModal('modal-supabase');
+}
+
+async function handleSaveSupabaseConfig(e) {
+    e.preventDefault();
+    const url = document.getElementById('supabase-url-input').value;
+    const anonKey = document.getElementById('supabase-key-input').value;
+
+    const isSuccess = window.supabaseManager.saveCredentials(url, anonKey);
+    if (isSuccess) {
+        showToast('🔄 Đang kiểm tra kết nối Supabase Cloud...');
+        const testRes = await window.supabaseManager.testConnection();
+        if (testRes.success) {
+            showToast('✅ Kết nối Supabase PostgreSQL thành công!');
+            checkSupabaseStatusUI();
+            closeModal('modal-supabase');
+            await window.dbInstance.fetchFromSupabase();
+            renderAllViews();
+        } else {
+            showToast('⚠️ Kết nối thất bại: ' + testRes.message);
+        }
+    } else {
+        showToast('❌ Cấu hình không hợp lệ!');
+    }
+}
+
+function handleClearSupabaseConfig() {
+    if (confirm('Bạn có muốn xóa cấu hình Supabase và quay lại CSDL LocalStorage?')) {
+        window.supabaseManager.clearCredentials();
+        checkSupabaseStatusUI();
+        closeModal('modal-supabase');
+        showToast('ℹ️ Đã xóa kết nối Supabase.');
+    }
+}
+
+async function syncDataToSupabaseCloud() {
+    if (!window.supabaseManager || !window.supabaseManager.isConnected) {
+        showToast('Hãy nhập URL và Anon Key Supabase trước!');
+        openSupabaseModal();
+        return;
+    }
+
+    showToast('☁️ Đang đẩy dữ liệu lên Supabase Cloud...');
+    const res = await window.dbInstance.syncToSupabase();
+    if (res.success) {
+        showToast('🎉 ' + res.message);
+    } else {
+        showToast('❌ ' + res.message);
+    }
+}
+
+function exportSupabaseSQLFile() {
+    const link = document.createElement('a');
+    link.href = 'database/supabase_schema.sql';
+    link.download = 'supabase_schema.sql';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('📥 Đã tải xuống file SQL Schema Supabase!');
+}
+
 // ============================================================
-// PHÂN HỆ 1: QUẢN LÝ HỌC SINH (Khối 3, Khối 4, Khối 5)
+// PHÂN HỆ 1: QUẢN LÝ HỌC SINH
 // ============================================================
 function filterStudentsByGrade(grade, btnEl) {
     activeStudentGradeFilter = grade;
@@ -160,7 +254,7 @@ function openEditStudentModal(id) {
     openModal('modal-student');
 }
 
-function handleSaveStudent(e) {
+async function handleSaveStudent(e) {
     e.preventDefault();
     const id = document.getElementById('student-edit-id').value;
     const data = {
@@ -185,6 +279,11 @@ function handleSaveStudent(e) {
         closeModal('modal-student');
         renderStudentTable();
         updateMetricsBanner();
+
+        // Tự động đẩy dữ liệu lên Supabase nếu có kết nối
+        if (window.supabaseManager && window.supabaseManager.isConnected) {
+            window.dbInstance.syncToSupabase();
+        }
     }
 }
 
@@ -195,6 +294,10 @@ function handleDeleteStudent(id) {
             showToast(res.message);
             renderStudentTable();
             updateMetricsBanner();
+
+            if (window.supabaseManager && window.supabaseManager.isConnected) {
+                window.dbInstance.syncToSupabase();
+            }
         }
     }
 }
@@ -212,7 +315,7 @@ function updateClassDropdownOptions() {
 }
 
 // ============================================================
-// PHÂN HỆ 2: HỌC TẬP (Môn Tin học, Môn Công Nghệ)
+// PHÂN HỆ 2: HỌC TẬP
 // ============================================================
 function filterLessonsBySubject(subject, btnEl) {
     activeLessonSubjectFilter = subject;
@@ -279,7 +382,6 @@ function viewLessonDetail(id) {
     }
 }
 
-// Widget Luyện gõ phím mô phỏng
 function initKeyboardSimulation() {
     window.addEventListener('keydown', (e) => {
         if (currentTab !== 'learning') return;
@@ -482,7 +584,7 @@ function renderLeaderboard() {
 }
 
 // ============================================================
-// PHÂN HỆ 4: KẾ HOẠCH BÀI DẠY (Word & PowerPoint Files)
+// PHÂN HỆ 4: KẾ HOẠCH BÀI DẠY
 // ============================================================
 function filterPlansByType(type, btnEl) {
     activePlanTypeFilter = type;
@@ -564,6 +666,10 @@ function handleSaveLessonPlan(e) {
         closeModal('modal-plan');
         renderLessonPlansGrid();
         updateMetricsBanner();
+
+        if (window.supabaseManager && window.supabaseManager.isConnected) {
+            window.dbInstance.syncToSupabase();
+        }
     }
 }
 
@@ -581,6 +687,10 @@ function deleteLessonPlanItem(id) {
             showToast(res.message);
             renderLessonPlansGrid();
             updateMetricsBanner();
+
+            if (window.supabaseManager && window.supabaseManager.isConnected) {
+                window.dbInstance.syncToSupabase();
+            }
         }
     }
 }
@@ -601,30 +711,6 @@ function renderAuditLogs() {
         </tr>`).join('');
 }
 
-function exportDatabaseSQL() {
-    const sqlText = `-- EXPORTED DATABASE DDL & SEED SCRIPT\n-- System: Tin Hoc & Cong Nghe Tieu Hoc\n-- Date: ${new Date().toLocaleString()}\n\n` +
-        `-- Total Students: ${window.dbInstance.data.students.length}\n` +
-        `-- Total Lesson Plans: ${window.dbInstance.data.lessonPlans.length}\n\n` +
-        `INSERT INTO audit_logs (action, details) VALUES ('SQL_EXPORT', 'Xuất cơ sở dữ liệu hệ thống');\n`;
-
-    const blob = new Blob([sqlText], { type: 'text/sql;charset=utf-8' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `Schema_Database_TinHocTieuhoc_${Date.now()}.sql`;
-    link.click();
-
-    showToast('💾 Đã xuất tập tin SQL Schema thành công!');
-}
-
-function resetDatabaseDefault() {
-    if (confirm('Bạn có chắc muốn khôi phục CSDL về trạng thái dữ liệu mẫu ban đầu?')) {
-        window.dbInstance.resetToDefault();
-        showToast('🔄 Đã khôi phục CSDL mẫu thành công!');
-        renderAllViews();
-    }
-}
-
-// Global Modal & Search Handler
 function openModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.add('show');
