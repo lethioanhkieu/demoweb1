@@ -4,6 +4,17 @@
 -- Hướng dẫn: Copy toàn bộ nội dung file này và dán vào Supabase SQL Editor -> Run
 -- ============================================================
 
+-- 0. BẢNG NGUỜI DÙNG XÁC THỰC (USERS)
+CREATE TABLE IF NOT EXISTS users (
+    user_id VARCHAR(50) PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('TEACHER', 'STUDENT', 'ADMIN')),
+    avatar VARCHAR(50) DEFAULT '👩‍🏫',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- 1. BẢNG MÔN HỌC (SUBJECTS)
 CREATE TABLE IF NOT EXISTS subjects (
     subject_id VARCHAR(20) PRIMARY KEY,
@@ -106,6 +117,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- ============================================================
 -- BẬT CẤU HÌNH BẢO MẬT ROW LEVEL SECURITY (RLS) CHO SUPABASE
 -- ============================================================
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subjects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE classes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE students ENABLE ROW LEVEL SECURITY;
@@ -116,6 +128,7 @@ ALTER TABLE exam_results ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Tạo Policy cho phép Đọc & Ghi tự do cho Public Anon API
+CREATE POLICY "Public ALL Users" ON users FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public Read Subjects" ON subjects FOR SELECT USING (true);
 CREATE POLICY "Public Read Classes" ON classes FOR SELECT USING (true);
 
@@ -129,6 +142,12 @@ CREATE POLICY "Public ALL AuditLogs" ON audit_logs FOR ALL USING (true) WITH CHE
 -- ============================================================
 -- DỮ LIỆU MẪU BAN ĐẦU (SEED DATA INITIALIZATION)
 -- ============================================================
+
+-- Người dùng mặc định (Username & Password)
+INSERT INTO users (user_id, username, password_hash, full_name, role, avatar) VALUES
+('USR_001', 'giaovien', '123456', 'Cô Nguyễn Thị Hoa', 'TEACHER', '👩‍🏫'),
+('USR_002', 'hocsinh', '123456', 'Em Nguyễn An Binh', 'STUDENT', '🐱')
+ON CONFLICT (user_id) DO NOTHING;
 
 -- Môn học
 INSERT INTO subjects (subject_id, subject_code, subject_name, description, icon) VALUES 
@@ -176,15 +195,11 @@ ON CONFLICT (lesson_id) DO NOTHING;
 INSERT INTO question_bank (question_id, subject_id, grade_level, question_text, option_a, option_b, option_c, option_d, correct_option, explanation) VALUES
 ('Q-TH3-01', 'SUB_TINHOC', 3, 'Bộ phận nào của máy tính giúp em đưa thông tin vào qua việc bấm chữ và số?', 'Màn hình', 'Bàn phím', 'Thân máy', 'Loa máy tính', 'B', 'Bàn phím chứa các phím chữ và số giúp em nhập thông tin vào máy tính.'),
 ('Q-TH3-02', 'SUB_TINHOC', 3, 'Hai phím có gờ trên hàng phím cơ sở là hai phím nào?', 'Phím A và Phím L', 'Phím F và Phím J', 'Phím G và Phím H', 'Phím Space và Phím Enter', 'B', 'Phím F và Phím J có gờ nhỏ giúp hai ngón trỏ đặt đúng vị trí xuất phát.'),
-('Q-CN3-01', 'SUB_CONGNGHE', 3, 'Đâu là sản phẩm công nghệ trong các đối tượng sau?', 'Cây bàng trong sân trường', 'Chiếc quạt máy điện', 'Dòng sông quê hương', 'Hòn đá ngoài tự nhiên', 'B', 'Chiếc quạt máy do con người chế tạo ra nên là sản phẩm công nghệ.'),
-('Q-TH4-01', 'SUB_TINHOC', 4, 'Để in đậm đoạn văn bản đã chọn trong MS Word, em sử dụng tổ hợp phím nào?', 'Ctrl + B', 'Ctrl + I', 'Ctrl + U', 'Ctrl + S', 'A', 'Ctrl + B (Bold) dùng để bật/tắt chế độ chữ in đậm.'),
-('Q-TH5-01', 'SUB_TINHOC', 5, 'Trong Scratch, nhân vật mặc định xuất hiện trên sân khấu là nhân vật nào?', 'Chú Chó', 'Chú Mèo', 'Chú Chim', 'Robot', 'B', 'Nhân vật chú mèo Scratch là biểu tượng mặc định của phần mềm.')
+('Q-CN3-01', 'SUB_CONGNGHE', 3, 'Đâu là sản phẩm công nghệ trong các đối tượng sau?', 'Cây bàng trong sân trường', 'Chiếc quạt máy điện', 'Dòng sông quê hương', 'Hòn đá ngoài tự nhiên', 'B', 'Chiếc quạt máy do con người chế tạo ra nên là sản phẩm công nghệ.')
 ON CONFLICT (question_id) DO NOTHING;
 
 -- Kế hoạch bài dạy (File Word / PowerPoint)
 INSERT INTO lesson_plans (plan_id, lesson_id, title, subject_id, grade_level, file_type, file_name, file_size, author, content) VALUES
 ('LP-TH3-01', 'TH3-02', 'Giáo án PowerPoint: Thành phần của máy tính (Khối 3)', 'SUB_TINHOC', 3, 'PPTX', 'GiaoAn_Tin3_ThanhPhanMayTinh.pptx', '4.2 MB', 'Cô Nguyễn Thị Hoa', 'Bài trình chiếu PowerPoint gồm 15 slide sinh động giới thiệu Màn hình, Thân máy, Bàn phím và Chuột.'),
-('LP-TH3-02', 'TH3-03', 'Giáo án Word: Tập gõ bàn phím hàng phím cơ sở (Khối 3)', 'SUB_TINHOC', 3, 'DOCX', 'GiaoAn_Tin3_TapGoBanPhim.docx', '1.8 MB', 'Cô Nguyễn Thị Hoa', 'Kế hoạch bài dạy chi tiết Word theo mẫu 2345: Yêu cầu cần đạt, Tiến trình bài dạy với 4 hoạt động.'),
-('LP-CN3-01', 'CN3-03', 'Giáo án PowerPoint: Gấp hình con vật bằng giấy (Khối 3)', 'SUB_CONGNGHE', 3, 'PPTX', 'GiaoAn_CN3_GapGiayConVat.pptx', '5.6 MB', 'Thầy Trần Văn Minh', 'Slide hướng dẫn từng bước gấp nếp chuẩn xác.'),
-('LP-TH4-01', 'TH4-02', 'Giáo án Word: Định dạng đoạn văn bản MS Word (Khối 4)', 'SUB_TINHOC', 4, 'DOCX', 'GiaoAn_Tin4_SoanThaoVanBan.docx', '2.1 MB', 'Cô Phạm Mai Anh', 'Kế hoạch bài dạy 35 phút có bài thực hành định dạng bài thơ.')
+('LP-TH3-02', 'TH3-03', 'Giáo án Word: Tập gõ bàn phím hàng phím cơ sở (Khối 3)', 'SUB_TINHOC', 3, 'DOCX', 'GiaoAn_Tin3_TapGoBanPhim.docx', '1.8 MB', 'Cô Nguyễn Thị Hoa', 'Kế hoạch bài dạy chi tiết Word theo mẫu 2345.')
 ON CONFLICT (plan_id) DO NOTHING;

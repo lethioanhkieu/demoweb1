@@ -58,14 +58,15 @@
             </div>
         </nav>
 
-        <div class="user-profile-widget">
+        <!-- USER PROFILE / AUTH WIDGET -->
+        <div class="user-profile-widget" id="user-profile-container">
             <div class="user-avatar" id="current-user-avatar">👩‍🏫</div>
             <div class="user-info">
                 <div class="user-name" id="current-user-name">Cô Nguyễn Thị Hoa</div>
                 <div class="user-role" id="current-user-role">Giáo Viên Bộ Môn</div>
             </div>
-            <button class="btn btn-secondary" style="padding: 6px 10px; border-radius: 50%;" title="Chuyển Vai Trò (Giáo viên / Học sinh)" onclick="toggleRole()">
-                <i class="fa-solid fa-arrows-rotate" style="margin: 0;"></i>
+            <button class="btn btn-secondary" style="padding: 6px 10px; border-radius: 50%;" id="btn-user-auth-action" title="Đăng Xuất" onclick="handleUserAuthButtonClick()">
+                <i class="fa-solid fa-right-from-bracket" id="auth-btn-icon" style="margin: 0;"></i>
             </button>
         </div>
     </aside>
@@ -116,6 +117,9 @@
             </div>
 
             <div class="action-buttons">
+                <button class="btn btn-secondary" onclick="openAuthModal('login')" id="btn-header-login">
+                    <i class="fa-solid fa-user-check"></i> Đăng Nhập / Đăng Ký
+                </button>
                 <button class="btn btn-teal" onclick="openSupabaseModal()">
                     <i class="fa-solid fa-bolt"></i> Cấu Hình Supabase DB
                 </button>
@@ -318,7 +322,7 @@
                             <span id="supabase-status-badge" class="badge badge-warning">Chưa Kết Nối</span>
                         </div>
                         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-                            Kết nối tài khoản Supabase PostgreSQL để lưu trữ dữ liệu lớp học, điểm số và bài giảng trực tuyến.
+                            Kết nối tài khoản Supabase PostgreSQL để lưu trữ dữ liệu lớp học, điểm số, bài giảng và tài khoản người dùng trực tuyến.
                         </p>
 
                         <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
@@ -336,16 +340,12 @@
                         <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 10px;">SQL Script Supabase (`database/supabase_schema.sql`)</h4>
                         <pre class="code-block" id="sql-schema-preview">
 -- SUPABASE POSTGRESQL SCHEMA FOR PRIMARY SCHOOL
+CREATE TABLE users (user_id VARCHAR(50) PRIMARY KEY, username VARCHAR(50)...);
 CREATE TABLE subjects (subject_id VARCHAR(20) PRIMARY KEY...);
 CREATE TABLE students (student_id VARCHAR(50) PRIMARY KEY, full_name VARCHAR(100)...);
 CREATE TABLE curriculum_lessons (lesson_id VARCHAR(50) PRIMARY KEY...);
 CREATE TABLE lesson_plans (plan_id VARCHAR(50) PRIMARY KEY...);
-CREATE TABLE question_bank (question_id VARCHAR(50) PRIMARY KEY...);
 CREATE TABLE exam_results (result_id VARCHAR(50) PRIMARY KEY...);
-
--- ENABLE ROW LEVEL SECURITY (RLS)
-ALTER TABLE students ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public ALL Students" ON students FOR ALL USING (true) WITH CHECK (true);
                         </pre>
                     </div>
 
@@ -380,7 +380,80 @@ CREATE POLICY "Public ALL Students" ON students FOR ALL USING (true) WITH CHECK 
         </div>
     </main>
 
-    <!-- MODAL: KẾT NỐI SUPABASE -->
+    <!-- MODAL AUTH: ĐĂNG NHẬP / ĐĂNG KÝ -->
+    <div class="modal-backdrop" id="modal-auth">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div style="display: flex; gap: 10px;" class="pill-group">
+                    <button class="pill-btn active" id="btn-tab-login" onclick="switchAuthTab('login')">Đăng Nhập</button>
+                    <button class="pill-btn" id="btn-tab-register" onclick="switchAuthTab('register')">Đăng Ký Tài Khoản</button>
+                </div>
+                <button class="btn btn-secondary" style="padding: 6px 12px;" onclick="closeModal('modal-auth')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- FORM ĐĂNG NHẬP -->
+            <form id="form-login" onsubmit="handleLoginSubmit(event)">
+                <div class="form-group">
+                    <label>Tên đăng nhập (Username) (*)</label>
+                    <input type="text" id="login-username" placeholder="Ví dụ: giaovien hoặc hocsinh" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu (*)</label>
+                    <input type="password" id="login-password" placeholder="Nhập mật khẩu (Mặc định: 123456)" required>
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+                    💡 <strong>Tài khoản sẵn có:</strong><br>
+                    • Giáo viên: Username <code>giaovien</code> | Mật khẩu <code>123456</code><br>
+                    • Học sinh: Username <code>hocsinh</code> | Mật khẩu <code>123456</code>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-auth')">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Đăng Nhập</button>
+                </div>
+            </form>
+
+            <!-- FORM ĐĂNG KÝ -->
+            <form id="form-register" onsubmit="handleRegisterSubmit(event)" style="display: none;">
+                <div class="form-group">
+                    <label>Tên đăng nhập (Username) (*)</label>
+                    <input type="text" id="reg-username" placeholder="Nhập tên đăng nhập duy nhất" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu (*)</label>
+                    <input type="password" id="reg-password" placeholder="Nhập mật khẩu khởi tạo" required>
+                </div>
+                <div class="form-group">
+                    <label>Họ và tên đầy đủ (*)</label>
+                    <input type="text" id="reg-fullname" placeholder="Ví dụ: Nguyễn An Binh" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Vai trò</label>
+                        <select id="reg-role">
+                            <option value="TEACHER">👩‍🏫 Giáo Viên Bộ Môn</option>
+                            <option value="STUDENT" selected>🐱 Học Sinh</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Biểu tượng Avatar</label>
+                        <select id="reg-avatar">
+                            <option value="👩‍🏫">👩‍🏫 Giáo Viên</option>
+                            <option value="🐱">🐱 Chú Mèo</option>
+                            <option value="🐰">🐰 Chú Thỏ</option>
+                            <option value="🦁">🦁 Sư Tử</option>
+                            <option value="🚀">🚀 Tên Lửa</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 12px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-auth')">Hủy</button>
+                    <button type="submit" class="btn btn-teal"><i class="fa-solid fa-user-plus"></i> Đăng Ký & Đồng Bộ Supabase</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL SUPABASE -->
     <div class="modal-backdrop" id="modal-supabase">
         <div class="modal-card">
             <div class="modal-header">
@@ -391,18 +464,16 @@ CREATE POLICY "Public ALL Students" ON students FOR ALL USING (true) WITH CHECK 
                 <div class="form-group">
                     <label>Supabase Project URL (*)</label>
                     <input type="text" id="supabase-url-input" placeholder="https://your-project-ref.supabase.co" required>
-                    <span style="font-size: 11px; color: var(--text-muted);">Ví dụ: https://xyz.supabase.co</span>
                 </div>
                 <div class="form-group">
                     <label>Supabase Anon Public API Key (*)</label>
                     <input type="text" id="supabase-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required>
-                    <span style="font-size: 11px; color: var(--text-muted);">Lấy từ: Supabase Dashboard -> Project Settings -> API -> anon public</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
                     <button type="button" class="btn btn-secondary" style="color: var(--accent-coral);" onclick="handleClearSupabaseConfig()">Xóa Kết Nối</button>
                     <div style="display: flex; gap: 10px;">
                         <button type="button" class="btn btn-secondary" onclick="closeModal('modal-supabase')">Đóng</button>
-                        <button type="submit" class="btn btn-teal"><i class="fa-solid fa-plug"></i> Luyện Kết Nối Supabase</button>
+                        <button type="submit" class="btn btn-teal"><i class="fa-solid fa-plug"></i> Kết Nối Supabase</button>
                     </div>
                 </div>
             </form>

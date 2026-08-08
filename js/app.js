@@ -1,6 +1,6 @@
 /**
  * Main Application Frontend Coordinator & Interactivity Engine
- * Quản lý tương tác UI, render dữ liệu từ Backend Controllers, Modal & Supabase Integration
+ * Quản lý tương tác UI, render dữ liệu từ Backend Controllers, Modal, Supabase DB & User Auth
  */
 
 let currentTab = 'students';
@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initTabNavigation();
     initKeyboardSimulation();
     checkSupabaseStatusUI();
+    updateUserProfileUI();
 
     // Nếu đã cấu hình Supabase, thử fetch dữ liệu từ Supabase Cloud
     if (window.supabaseManager && window.supabaseManager.isConnected) {
@@ -96,6 +97,117 @@ function checkSupabaseStatusUI() {
             badge.textContent = 'Chưa Kết Nối Cloud';
             badge.className = 'badge badge-warning';
         }
+    }
+}
+
+// ============================================================
+// PHÂN HỆ AUTHENTICATION (ĐĂNG NHẬP / ĐĂNG KÝ)
+// ============================================================
+function updateUserProfileUI() {
+    const user = window.authGuard.getCurrentUser();
+    const avatarEl = document.getElementById('current-user-avatar');
+    const nameEl = document.getElementById('current-user-name');
+    const roleEl = document.getElementById('current-user-role');
+    const btnHeaderLogin = document.getElementById('btn-header-login');
+    const authBtnIcon = document.getElementById('auth-btn-icon');
+
+    if (user) {
+        avatarEl.textContent = user.avatar || '👤';
+        nameEl.textContent = user.fullName;
+        roleEl.textContent = user.role === 'TEACHER' ? 'Giáo Viên Bộ Môn' : 'Học Sinh';
+        
+        if (btnHeaderLogin) btnHeaderLogin.style.display = 'none';
+        if (authBtnIcon) authBtnIcon.className = 'fa-solid fa-right-from-bracket';
+    } else {
+        avatarEl.textContent = '👤';
+        nameEl.textContent = 'Chưa Đăng Nhập';
+        roleEl.textContent = 'Khách Truy Cập';
+
+        if (btnHeaderLogin) btnHeaderLogin.style.display = 'inline-flex';
+        if (authBtnIcon) authBtnIcon.className = 'fa-solid fa-right-to-bracket';
+    }
+}
+
+function openAuthModal(defaultTab = 'login') {
+    switchAuthTab(defaultTab);
+    openModal('modal-auth');
+}
+
+function switchAuthTab(tab) {
+    const loginForm = document.getElementById('form-login');
+    const regForm = document.getElementById('form-register');
+    const btnLogin = document.getElementById('btn-tab-login');
+    const btnReg = document.getElementById('btn-tab-register');
+
+    if (tab === 'login') {
+        loginForm.style.display = 'block';
+        regForm.style.display = 'none';
+        btnLogin.classList.add('active');
+        btnReg.classList.remove('active');
+    } else {
+        loginForm.style.display = 'none';
+        regForm.style.display = 'block';
+        btnLogin.classList.remove('active');
+        btnReg.classList.add('active');
+    }
+}
+
+async function handleLoginSubmit(e) {
+    e.preventDefault();
+    const uName = document.getElementById('login-username').value;
+    const pWord = document.getElementById('login-password').value;
+
+    showToast('🔑 Đang xác thực thông tin tài khoản...');
+    const res = await window.authGuard.login({ username: uName, password: pWord });
+
+    if (res.success) {
+        showToast(`🎉 ${res.message}`);
+        closeModal('modal-auth');
+        updateUserProfileUI();
+        renderAllViews();
+    } else {
+        showToast(`❌ ${res.message}`);
+    }
+}
+
+async function handleRegisterSubmit(e) {
+    e.preventDefault();
+    const uName = document.getElementById('reg-username').value;
+    const pWord = document.getElementById('reg-password').value;
+    const fullName = document.getElementById('reg-fullname').value;
+    const role = document.getElementById('reg-role').value;
+    const avatar = document.getElementById('reg-avatar').value;
+
+    showToast('📝 Đang tạo tài khoản và đồng bộ Supabase...');
+    const res = await window.authGuard.register({
+        username: uName,
+        password: pWord,
+        fullName: fullName,
+        role: role,
+        avatar: avatar
+    });
+
+    if (res.success) {
+        showToast(`🎉 ${res.message}`);
+        closeModal('modal-auth');
+        updateUserProfileUI();
+        renderAllViews();
+    } else {
+        showToast(`❌ ${res.message}`);
+    }
+}
+
+function handleUserAuthButtonClick() {
+    const user = window.authGuard.getCurrentUser();
+    if (user) {
+        if (confirm('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
+            window.authGuard.logout();
+            updateUserProfileUI();
+            showToast('👋 Đã đăng xuất tài khoản!');
+            renderAllViews();
+        }
+    } else {
+        openAuthModal('login');
     }
 }
 
@@ -280,7 +392,6 @@ async function handleSaveStudent(e) {
         renderStudentTable();
         updateMetricsBanner();
 
-        // Tự động đẩy dữ liệu lên Supabase nếu có kết nối
         if (window.supabaseManager && window.supabaseManager.isConnected) {
             window.dbInstance.syncToSupabase();
         }
@@ -542,8 +653,8 @@ function submitQuizFinal() {
 
     const currentUser = window.authGuard.getCurrentUser();
     const res = window.assessmentController.submitQuiz({
-        studentId: currentUser.id || 'HS301',
-        studentName: currentUser.fullName || 'Nguyễn An Binh',
+        studentId: currentUser ? currentUser.id : 'HS301',
+        studentName: currentUser ? currentUser.fullName : 'Nguyễn An Binh',
         grade: quizState.grade,
         subject: quizState.subject,
         answers: quizState.answers,
@@ -732,19 +843,6 @@ function openContextModal() {
     } else {
         showToast('Hãy chọn phân hệ Quản lý Học sinh hoặc Kế hoạch bài dạy để thêm mới!');
     }
-}
-
-function toggleRole() {
-    const current = window.authGuard.getCurrentUser();
-    const nextRole = current.role === 'TEACHER' ? 'STUDENT' : 'TEACHER';
-    const updatedUser = window.authGuard.setRole(nextRole);
-
-    document.getElementById('current-user-avatar').textContent = updatedUser.avatar;
-    document.getElementById('current-user-name').textContent = updatedUser.fullName;
-    document.getElementById('current-user-role').textContent = updatedUser.role === 'TEACHER' ? 'Giáo Viên Bộ Môn' : 'Học Sinh (Khối 3)';
-
-    showToast(`🔄 Đã chuyển vai trò sang: ${updatedUser.role === 'TEACHER' ? 'Giáo Viên' : 'Học Sinh'}`);
-    renderAuditLogs();
 }
 
 function handleGlobalSearch() {
